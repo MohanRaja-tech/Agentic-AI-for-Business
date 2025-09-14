@@ -1,0 +1,1492 @@
+{% extends "base.html" %}
+
+{% block title %}AI Chat - Quick Commerce{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chat-container {
+        height: 80vh;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        background: white;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: none;
+    }
+    
+    .chat-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1rem;
+        border-radius: 10px 10px 0 0;
+        text-align: center;
+    }
+    
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+        background-color: #f8f9fa;
+    }
+    
+    .message {
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: flex-start;
+    }
+    
+    .message.user {
+        justify-content: flex-end;
+    }
+    
+    .message.bot {
+        justify-content: flex-start;
+    }
+    
+    .message-bubble {
+        max-width: 85%;
+        padding: 0.75rem 1rem;
+        border-radius: 18px;
+        word-wrap: break-word;
+        overflow-x: auto;
+    }
+    
+    .message.user .message-bubble {
+        background: #007bff;
+        color: white;
+        border-bottom-right-radius: 5px;
+    }
+    
+    .message.bot .message-bubble {
+        background: white;
+        color: #333;
+        border: 1px solid #e9ecef;
+        border-bottom-left-radius: 5px;
+    }
+    
+    .message-avatar {
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        margin: 0 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+    }
+    
+    .user-avatar {
+        background: #007bff;
+        order: 2;
+    }
+    
+    .bot-avatar {
+        background: #6c757d;
+        order: 1;
+    }
+    
+    .chat-input {
+        padding: 1rem;
+        border-top: 1px solid #e9ecef;
+        background: white;
+        border-radius: 0 0 10px 10px;
+    }
+    
+    .input-group {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .chat-input input {
+        flex: 1;
+        border: 1px solid #ddd;
+        border-radius: 25px;
+        padding: 0.75rem 1rem;
+        outline: none;
+    }
+    
+    .chat-input input:focus {
+        border-color: #007bff;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+    }
+    
+    .send-btn {
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 45px;
+        height: 45px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .send-btn:hover {
+        background: #0056b3;
+    }
+    
+    .typing-indicator {
+        display: none;
+        padding: 0.5rem 1rem;
+        background: white;
+        border: 1px solid #e9ecef;
+        border-radius: 18px;
+        border-bottom-left-radius: 5px;
+        max-width: fit-content;
+    }
+    
+    .typing-indicator span {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #007bff;
+        margin: 0 2px;
+        animation: typing 1.4s infinite;
+    }
+    
+    .typing-indicator span:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+    
+    .typing-indicator span:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+    
+    @keyframes typing {
+        0%, 60%, 100% {
+            transform: translateY(0);
+        }
+        30% {
+            transform: translateY(-10px);
+        }
+    }
+    
+    .allocation-table {
+        width: 100%;
+        margin-top: 1rem;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .allocation-table th,
+    .allocation-table td {
+        padding: 0.75rem 0.5rem;
+        text-align: left;
+        border-bottom: 1px solid #e9ecef;
+        white-space: nowrap;
+    }
+    
+    .allocation-table th {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .allocation-table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .allocation-table tbody tr:nth-child(even) {
+        background-color: #fafbfc;
+    }
+    
+    .priority-high { color: #dc3545; font-weight: bold; }
+    .priority-medium { color: #ffc107; font-weight: bold; }
+    .priority-low { color: #28a745; font-weight: bold; }
+    
+    .badge {
+        border-radius: 6px;
+        font-weight: 500;
+        display: inline-block;
+        padding: 0.35em 0.65em;
+        font-size: 0.75em;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+        vertical-align: baseline;
+    }
+    
+    .badge-success {
+        color: #fff;
+        background-color: #28a745;
+    }
+    
+    .badge-info {
+        color: #fff;
+        background-color: #17a2b8;
+    }
+    
+    .badge-primary {
+        color: #fff;
+        background-color: #007bff;
+    }
+    
+    .table-responsive {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    .summary-card {
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        padding: 1rem;
+        margin: 0.5rem 0;
+    }
+    
+    .summary-card h6 {
+        margin: 0 0 0.5rem 0;
+        color: #495057;
+    }
+    
+    .examples {
+        margin-top: 1rem;
+    }
+    
+    .example-button {
+        display: inline-block;
+        background: #e9ecef;
+        border: 1px solid #adb5bd;
+        border-radius: 15px;
+        padding: 0.25rem 0.75rem;
+        margin: 0.25rem;
+        cursor: pointer;
+        font-size: 0.85rem;
+        transition: all 0.2s;
+    }
+    
+    .example-button:hover {
+        background: #007bff;
+        color: white;
+        border-color: #007bff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="chat-container">
+                <div class="chat-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-robot"></i>
+                        Quick Commerce AI Assistant
+                    </h4>
+                    <small>Ask me about inventory allocation, demand prediction, analytics, and more!</small>
+                </div>
+                
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message bot">
+                        <div class="message-avatar bot-avatar">AI</div>
+                        <div class="message-bubble">
+                            <strong>Welcome to Quick Commerce AI Assistant! 🤖</strong>
+                            <br><br>
+                            I can help you with:
+                            <ul style="margin: 0.5rem 0; padding-left: 1.5rem;">
+                                <li><strong>Smart Allocation:</strong> "Allocate 1500 units" (automatically uses best product)</li>
+                                <li><strong>City-wise Predictions:</strong> "Predict demand for product 477344" or "Predict demand for baby wash"</li>
+                                <li><strong>Custom Timeframe:</strong> "Predict demand for product 477344 for 7 days" (1-30 days)</li>
+                                <li><strong>Product Name Search:</strong> "Show demand for steel bowl" (fuzzy matching)</li>
+                                <li><strong>City Performance:</strong> "Show city performance", "City performance for 15 days", "City analysis for Mumbai for 7 days"</li>
+                                <li><strong>Top Products:</strong> "Show top 10 products", "Top 5 products for 30 days", "Best performing products"</li>
+                                <li><strong>Analytics:</strong> "Show underperforming cities"</li>
+                                <li><strong>Restock Alerts:</strong> "Show restock alerts", "restock analysis", "restock alerts for product 477344" (includes email demo UI)</li>
+                                <li><strong>Overstocked Analysis:</strong> "Show unsold products", "List overstocked items", "Excess stock analysis" (includes discount trigger)</li>
+                            </ul>
+                            <div class="examples">
+                                <strong>Try these examples:</strong><br>
+                                <span class="example-button" onclick="fillExample('Allocate 1500 units')">Allocate 1500 units</span>
+                                <span class="example-button" onclick="fillExample('Predict demand for product 477344')">City-wise prediction</span>
+                                <span class="example-button" onclick="fillExample('Predict demand for baby wash for 7 days')">Product name with days</span>
+                                <span class="example-button" onclick="fillExample('City performance for 15 days')">City performance</span>
+                                <span class="example-button" onclick="fillExample('Top 10 products for 30 days')">Top products</span>
+                                <span class="example-button" onclick="fillExample('City analysis for Mumbai for 7 days')">Single city analysis</span>
+                                <span class="example-button" onclick="fillExample('restock analysis for product 477344')">Product restock</span>
+                                <span class="example-button" onclick="fillExample('Show underperforming cities')">Show analytics</span>
+                                <span class="example-button" onclick="fillExample('Show top 15 unsold products')">Top 15 unsold products</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chat-input">
+                    <div class="input-group">
+                        <input type="text" id="messageInput" placeholder="Type your message here..." 
+                               onkeypress="handleKeyPress(event)" autocomplete="off">
+                        <button class="send-btn" onclick="sendMessage()">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const message = input.value.trim();
+    
+    if (!message) return;
+    
+    // Add user message to chat
+    addMessage(message, 'user');
+    input.value = '';
+    
+    // Show typing indicator
+    showTypingIndicator();
+    
+    // Send to backend
+    fetch('/api/chat', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ query: message })
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideTypingIndicator();
+        handleBotResponse(data);
+    })
+    .catch(error => {
+        hideTypingIndicator();
+        addMessage('Sorry, I encountered an error. Please try again.', 'bot');
+        console.error('Error:', error);
+    });
+}
+
+function addMessage(message, sender) {
+    const messagesContainer = document.getElementById('chatMessages');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `message ${sender}`;
+    
+    const avatar = document.createElement('div');
+    avatar.className = `message-avatar ${sender}-avatar`;
+    avatar.textContent = sender === 'user' ? 'You' : 'AI';
+    
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+    bubble.innerHTML = message;
+    
+    messageDiv.appendChild(avatar);
+    messageDiv.appendChild(bubble);
+    messagesContainer.appendChild(messageDiv);
+    
+    // Scroll to bottom
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function handleBotResponse(data) {
+    if (data.error) {
+        addMessage(`❌ <strong>Error:</strong> ${data.error}`, 'bot');
+        return;
+    }
+    
+    let responseHtml = `<strong>${data.message}</strong><br><br>`;
+    
+    if (data.type === 'allocation') {
+        responseHtml += formatAllocationResponse(data.data);
+    } else if (data.type === 'city_wise_prediction') {
+        responseHtml += formatCityWisePredictionResponse(data.data);
+    } else if (data.type === 'prediction') {
+        responseHtml += formatPredictionResponse(data.data);
+    } else if (data.type === 'analytics') {
+        responseHtml += formatAnalyticsResponse(data.data);
+    } else if (data.type === 'restock') {
+        responseHtml += formatRestockResponse(data.data);
+    } else if (data.type === 'product_restock') {
+        responseHtml += formatProductRestockResponse(data.data, data.product_name, data.product_id);
+    } else if (data.type === 'city_performance') {
+        responseHtml += formatCityPerformanceResponse(data.data);
+    } else if (data.type === 'single_city_performance') {
+        responseHtml += formatSingleCityPerformanceResponse(data.data);
+    } else if (data.type === 'top_products') {
+        responseHtml += formatTopProductsResponse(data.data);
+    } else if (data.type === 'unsold_products') {
+        responseHtml += formatUnsoldProductsResponse(data.data);
+    } else if (data.type === 'help') {
+        responseHtml = data.message;
+        if (data.actions) {
+            responseHtml += '<br><br><strong>Examples:</strong><ul>';
+            data.actions.forEach(action => {
+                responseHtml += `<li>${action}</li>`;
+            });
+            responseHtml += '</ul>';
+        }
+    }
+    
+    addMessage(responseHtml, 'bot');
+}
+
+function formatAllocationResponse(data) {
+    let html = '<div class="summary-card">';
+    html += `<h6>📦 Smart Allocation Summary</h6>`;
+    html += `<strong>Product:</strong> ${data.product_name || `Product ${data.product_id}`}<br>`;
+    html += `<strong>Product ID:</strong> ${data.product_id}<br>`;
+    html += `<strong>Total Units to Allocate:</strong> <span class="badge badge-primary">${data.total_units_to_allocate}</span><br>`;
+    html += `<strong>Allocation Strategy:</strong> ${data.allocation_strategy.replace(/_/g, ' ').toUpperCase()}<br>`;
+    html += '</div>';
+    
+    // Calculate totals for validation
+    let totalAllocated = data.allocations.reduce((sum, allocation) => sum + allocation.allocated_units, 0);
+    let totalSales = data.allocations.reduce((sum, allocation) => sum + allocation.recent_7day_sales, 0);
+    
+    html += '<div class="summary-card">';
+    html += `<h6>📊 Allocation Validation</h6>`;
+    html += `<strong>Total Allocated:</strong> ${totalAllocated} units<br>`;
+    html += `<strong>Total 7-Day Sales:</strong> ${totalSales} units<br>`;
+    html += `<strong>Cities Covered:</strong> ${data.allocations.length} cities<br>`;
+    html += '</div>';
+    
+    
+    html += '<div class="table-responsive">';
+    html += '<table class="allocation-table">';
+    html += '<thead><tr>';
+    html += '<th style="text-align: center; width: 60px;">Rank</th>';
+    html += '<th style="width: 150px;">City</th>';
+    html += '<th style="text-align: center; width: 100px;">Allocated<br>Units</th>';
+    html += '<th style="text-align: center; width: 80px;">Sales<br>%</th>';
+    html += '<th style="text-align: center; width: 100px;">7-Day<br>Sales</th>';
+    html += '<th style="text-align: center; width: 100px;">Current<br>Stock</th>';
+    html += '<th style="text-align: center; width: 100px;">Tomorrow<br>Demand</th>';
+    html += '<th style="text-align: center; width: 80px;">Priority</th>';
+    html += '<th style="text-align: center; width: 150px;">Stock After<br>Allocation</th>';
+    html += '</tr></thead><tbody>';
+    
+    data.allocations.forEach((allocation, index) => {
+        const priorityClass = `priority-${allocation.priority.toLowerCase()}`;
+        const stockAfterAllocation = allocation.current_stock + allocation.allocated_units;
+        const daysOfStock = allocation.predicted_demand_tomorrow > 0 ? 
+            (stockAfterAllocation / allocation.predicted_demand_tomorrow).toFixed(1) : '∞';
+        
+        html += '<tr>';
+        html += `<td style="text-align: center; font-weight: bold; color: #666;">${index + 1}</td>`;
+        html += `<td><strong style="color: #2563eb;">${allocation.city_name.toUpperCase()}</strong></td>`;
+        html += `<td style="text-align: center;"><span class="badge badge-success" style="font-size: 0.9rem; padding: 0.4rem 0.6rem;">${allocation.allocated_units}</span></td>`;
+        html += `<td style="text-align: center; font-weight: 600;">${allocation.sales_percentage}%</td>`;
+        html += `<td style="text-align: center;">${allocation.recent_7day_sales}</td>`;
+        html += `<td style="text-align: center;">${allocation.current_stock}</td>`;
+        html += `<td style="text-align: center;">${allocation.predicted_demand_tomorrow}</td>`;
+        html += `<td style="text-align: center;"><span class="${priorityClass}" style="font-weight: bold;">${allocation.priority}</span></td>`;
+        html += `<td style="text-align: center;"><span class="badge badge-info" style="font-size: 0.85rem; padding: 0.3rem 0.5rem;">${stockAfterAllocation}</span><br><small style="color: #6c757d;">(${daysOfStock} days)</small></td>`;
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table>';
+    html += '</div>';
+    
+    // Add insights
+    html += '<div class="summary-card">';
+    html += '<h6>💡 Key Insights</h6>';
+    html += '<ul style="margin-bottom: 0;">';
+    
+    const highPriorityCities = data.allocations.filter(a => a.priority === 'HIGH').length;
+    const topCity = data.allocations[0];
+    const lowStockCities = data.allocations.filter(a => a.current_stock < 50).length;
+    
+    html += `<li><strong>${highPriorityCities}</strong> high-priority cities will receive <strong>${data.allocations.filter(a => a.priority === 'HIGH').reduce((sum, a) => sum + a.allocated_units, 0)}</strong> units</li>`;
+    html += `<li><strong>${topCity.city_name}</strong> gets the largest allocation (<strong>${topCity.allocated_units}</strong> units) due to ${topCity.sales_percentage}% sales share</li>`;
+    html += `<li><strong>${lowStockCities}</strong> cities have critically low stock (&lt;50 units)</li>`;
+    html += `<li>This allocation will ensure <strong>${Math.round(data.allocations.map(a => (a.current_stock + a.allocated_units) / Math.max(a.predicted_demand_tomorrow, 1)).reduce((sum, days) => sum + days, 0) / data.allocations.length)}</strong> days average stock coverage</li>`;
+    html += '</ul>';
+    html += '</div>';
+    
+    return html;
+}
+
+function formatCityWisePredictionResponse(data) {
+    let html = '<div class="summary-card">';
+    html += `<h6>🔮 City-wise Demand Prediction</h6>`;
+    html += `<strong>Product:</strong> ${data.product_name}<br>`;
+    html += `<strong>Product ID:</strong> ${data.product_id}<br>`;
+    html += `<strong>Total Predicted Demand:</strong> <span class="badge badge-success">${data.total_predicted_demand} units</span><br>`;
+    html += `<strong>Cities Analyzed:</strong> ${data.total_cities} cities<br>`;
+    html += `<strong>Prediction Timeframe:</strong> ${data.time_frame || 'Tomorrow'}<br>`;
+    if (data.days_ahead && data.days_ahead > 1) {
+        html += `<strong>Days Ahead:</strong> ${data.days_ahead} days<br>`;
+    }
+    html += '</div>';
+    
+    // Create chart
+    const chartId = 'predictionChart_' + Date.now();
+    html += `<div class="summary-card">`;
+    html += `<h6>📊 Demand Distribution Chart</h6>`;
+    html += `<div id="${chartId}" style="height: 400px; width: 100%;"></div>`;
+    html += `</div>`;
+    
+    // Create detailed table
+    html += '<div class="table-responsive">';
+    html += '<table class="allocation-table">';
+    html += '<thead><tr>';
+    html += '<th style="text-align: center; width: 60px;">Rank</th>';
+    html += '<th style="width: 150px;">City</th>';
+    html += '<th style="text-align: center; width: 120px;">Predicted<br>Demand</th>';
+    html += '<th style="text-align: center; width: 100px;">Current<br>Stock</th>';
+    html += '<th style="text-align: center; width: 120px;">Stock Days<br>Remaining</th>';
+    html += '<th style="text-align: center; width: 100px;">Recent Avg<br>Sales</th>';
+    html += '<th style="text-align: center; width: 100px;">Demand<br>Share %</th>';
+    html += '<th style="text-align: center; width: 100px;">Stock<br>Status</th>';
+    html += '</tr></thead><tbody>';
+    
+    data.city_predictions.forEach((prediction, index) => {
+        const demandShare = ((prediction.predicted_demand / data.total_predicted_demand) * 100).toFixed(1);
+        const stockStatus = prediction.stock_days_remaining < 3 ? 'CRITICAL' : 
+                           prediction.stock_days_remaining < 7 ? 'LOW' : 'GOOD';
+        const stockStatusClass = stockStatus === 'CRITICAL' ? 'badge-danger' : 
+                                stockStatus === 'LOW' ? 'badge-warning' : 'badge-success';
+        
+        html += '<tr>';
+        html += `<td style="text-align: center; font-weight: bold; color: #666;">${index + 1}</td>`;
+        html += `<td><strong style="color: #2563eb;">${prediction.city_name.toUpperCase()}</strong></td>`;
+        html += `<td style="text-align: center;"><span class="badge badge-primary" style="font-size: 0.9rem; padding: 0.4rem 0.6rem;">${prediction.predicted_demand}</span></td>`;
+        html += `<td style="text-align: center;">${prediction.current_stock}</td>`;
+        html += `<td style="text-align: center;">${prediction.stock_days_remaining.toFixed(1)} days</td>`;
+        html += `<td style="text-align: center;">${prediction.recent_avg_sales.toFixed(1)}</td>`;
+        html += `<td style="text-align: center; font-weight: 600;">${demandShare}%</td>`;
+        html += `<td style="text-align: center;"><span class="badge ${stockStatusClass}" style="font-size: 0.8rem;">${stockStatus}</span></td>`;
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table>';
+    html += '</div>';
+    
+    // Add insights
+    html += '<div class="summary-card">';
+    html += '<h6>💡 Key Insights</h6>';
+    html += '<ul style="margin-bottom: 0;">';
+    
+    const topCity = data.city_predictions[0];
+    const criticalStockCities = data.city_predictions.filter(p => p.stock_days_remaining < 3).length;
+    const lowStockCities = data.city_predictions.filter(p => p.stock_days_remaining < 7).length;
+    const totalStock = data.city_predictions.reduce((sum, p) => sum + p.current_stock, 0);
+    
+    html += `<li><strong>${topCity.city_name}</strong> has the highest demand prediction (<strong>${topCity.predicted_demand}</strong> units)</li>`;
+    html += `<li><strong>${criticalStockCities}</strong> cities have critical stock (&lt;3 days remaining)</li>`;
+    html += `<li><strong>${lowStockCities}</strong> cities have low stock (&lt;7 days remaining)</li>`;
+    html += `<li>Total current stock across all cities: <strong>${totalStock}</strong> units</li>`;
+    html += `<li>Average predicted demand per city: <strong>${(data.total_predicted_demand / data.total_cities).toFixed(1)}</strong> units</li>`;
+    html += '</ul>';
+    html += '</div>';
+    
+    // Create the chart after DOM update
+    setTimeout(() => {
+        createPredictionChart(chartId, data.city_predictions);
+    }, 100);
+    
+    return html;
+}
+
+function createPredictionChart(chartId, cityPredictions) {
+    // Prepare data for chart
+    const cities = cityPredictions.slice(0, 15).map(p => p.city_name); // Top 15 cities
+    const demands = cityPredictions.slice(0, 15).map(p => p.predicted_demand);
+    const stocks = cityPredictions.slice(0, 15).map(p => p.current_stock);
+    
+    const trace1 = {
+        x: cities,
+        y: demands,
+        name: 'Predicted Demand',
+        type: 'bar',
+        marker: {
+            color: 'rgba(54, 162, 235, 0.8)',
+            line: {
+                color: 'rgba(54, 162, 235, 1)',
+                width: 1
+            }
+        }
+    };
+    
+    const trace2 = {
+        x: cities,
+        y: stocks,
+        name: 'Current Stock',
+        type: 'bar',
+        marker: {
+            color: 'rgba(255, 99, 132, 0.8)',
+            line: {
+                color: 'rgba(255, 99, 132, 1)',
+                width: 1
+            }
+        }
+    };
+    
+    const layout = {
+        title: {
+            text: 'Predicted Demand vs Current Stock by City',
+            font: { size: 16, color: '#333' }
+        },
+        xaxis: {
+            title: 'Cities',
+            tickangle: -45,
+            font: { size: 12 }
+        },
+        yaxis: {
+            title: 'Units',
+            font: { size: 12 }
+        },
+        barmode: 'group',
+        margin: { l: 60, r: 40, t: 60, b: 120 },
+        legend: {
+            x: 0,
+            y: 1,
+            bgcolor: 'rgba(255, 255, 255, 0)',
+            bordercolor: 'rgba(255, 255, 255, 0)'
+        },
+        plot_bgcolor: 'rgba(248, 249, 250, 0.8)',
+        paper_bgcolor: 'rgba(255, 255, 255, 1)'
+    };
+    
+    const config = {
+        responsive: true,
+        displayModeBar: false
+    };
+    
+    if (typeof Plotly !== 'undefined') {
+        Plotly.newPlot(chartId, [trace1, trace2], layout, config);
+    }
+}
+
+function formatPredictionResponse(data) {
+    let html = '<div class="summary-card">';
+    html += `<h6>🔮 Prediction Results</h6>`;
+    html += `<strong>Product ID:</strong> ${data.product_id}<br>`;
+    html += `<strong>City:</strong> ${data.city_name.toUpperCase()}<br>`;
+    html += `<strong>Prediction Date:</strong> ${data.prediction_date}<br>`;
+    html += `<strong>Predicted Demand:</strong> <span class="badge badge-success">${data.predicted_demand} units</span><br>`;
+    html += `<strong>Current Stock:</strong> ${data.current_stock} units<br>`;
+    html += `<strong>Stock Days Remaining:</strong> ${data.stock_days_remaining} days<br>`;
+    html += `<strong>Recent Average Sales:</strong> ${data.recent_avg_sales} units/day<br>`;
+    html += '</div>';
+    
+    if (data.store_breakdown && data.store_breakdown.length > 0) {
+        html += '<div class="summary-card">';
+        html += '<h6>🏪 Store Breakdown</h6>';
+        html += '<ul style="margin-bottom: 0;">';
+        data.store_breakdown.forEach(store => {
+            if (store.store_name) {
+                html += `<li><strong>${store.store_name}</strong> (${store.store_type}): ${store.stock_quantity} units</li>`;
+            }
+        });
+        html += '</ul>';
+        html += '</div>';
+    }
+    
+    return html;
+}
+
+function formatAnalyticsResponse(data) {
+    let html = '<div class="summary-card">';
+    html += `<h6>📊 Analytics Summary</h6>`;
+    html += `<strong>Underperforming Cities:</strong> ${data.underperforming_cities ? data.underperforming_cities.length : 0}<br>`;
+    html += '</div>';
+    
+    if (data.underperforming_cities && data.underperforming_cities.length > 0) {
+        html += '<table class="allocation-table">';
+        html += '<thead><tr>';
+        html += '<th>City</th><th>Recent Sales</th><th>Avg Daily</th><th>Performance</th><th>Recommendation</th>';
+        html += '</tr></thead><tbody>';
+        
+        data.underperforming_cities.forEach(city => {
+            html += '<tr>';
+            html += `<td><strong>${city.city_name}</strong></td>`;
+            html += `<td>${city.recent_7day_sales || 0}</td>`;
+            html += `<td>${city.avg_daily_sales || 0}</td>`;
+            html += `<td><span class="badge badge-warning">LOW</span></td>`;
+            html += `<td>${city.recommendation || 'Needs attention'}</td>`;
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table>';
+    }
+    
+    return html;
+}
+
+function formatRestockResponse(data) {
+    // Calculate critical count if not provided
+    let criticalCount = data.critical_count || 0;
+    if (!criticalCount && data.restock_alerts) {
+        criticalCount = data.restock_alerts.filter(alert => alert.severity === 'CRITICAL').length;
+    }
+    
+    let html = '<div class="summary-card">';
+    html += `<h6>🚨 Restock Alert Summary</h6>`;
+    html += `<strong>Total Alerts:</strong> ${data.total_alerts || 0}<br>`;
+    html += `<strong>Critical Items:</strong> <span class="badge badge-danger">${criticalCount}</span><br>`;
+    html += `<strong>Alert Date:</strong> ${new Date().toLocaleDateString()}<br>`;
+    html += '</div>';
+    
+    // Add email notification section
+    html += '<div class="summary-card" style="background-color: #f8f9fa; border-left: 4px solid #007bff;">';
+    html += '<h6>📧 Email Notification</h6>';
+    html += '<div style="margin-top: 1rem;">';
+    html += '<button onclick="sendRestockEmail()" class="btn btn-primary" style="padding: 0.5rem 1rem; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">';
+    html += '<i class="fas fa-envelope" style="margin-right: 0.5rem;"></i>Send Email</button>';
+    html += '</div>';
+    html += '<div id="emailStatus" style="margin-top: 0.5rem;"></div>';
+    html += '</div>';
+    
+    if (data.restock_alerts && data.restock_alerts.length > 0) {
+        html += '<div class="table-responsive">';
+        html += '<table class="allocation-table">';
+        html += '<thead><tr>';
+        html += '<th style="width: 100px;">Product ID</th>';
+        html += '<th style="width: 120px;">City</th>';
+        html += '<th style="text-align: center; width: 100px;">Current<br>Stock</th>';
+        html += '<th style="text-align: center; width: 100px;">Daily<br>Demand</th>';
+        html += '<th style="text-align: center; width: 100px;">Days<br>Left</th>';
+        html += '<th style="text-align: center; width: 100px;">Severity</th>';
+        html += '<th style="text-align: center; width: 120px;">Recommended<br>Restock</th>';
+        html += '</tr></thead><tbody>';
+        
+        data.restock_alerts.slice(0, 15).forEach(alert => {  // Show more alerts
+            const severityClass = alert.severity === 'CRITICAL' ? 'badge-danger' : 
+                                 alert.severity === 'HIGH' ? 'badge-warning' : 'badge-info';
+            html += '<tr>';
+            html += `<td><strong>${alert.product_id}</strong></td>`;
+            html += `<td>${alert.city_name}</td>`;
+            html += `<td style="text-align: center;">${alert.current_stock}</td>`;
+            html += `<td style="text-align: center;">${alert.predicted_daily_demand}</td>`;
+            html += `<td style="text-align: center;">${alert.days_remaining.toFixed(1)}</td>`;
+            html += `<td style="text-align: center;"><span class="badge ${severityClass}">${alert.severity}</span></td>`;
+            html += `<td style="text-align: center;"><span class="badge badge-success">${alert.recommended_restock}</span></td>`;
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table>';
+        html += '</div>';
+        
+        if (data.restock_alerts.length > 15) {
+            html += `<div class="summary-card" style="text-align: center; color: #6c757d;">`;
+            html += `<small>Showing top 15 alerts. Total: ${data.restock_alerts.length} items need attention.</small>`;
+            html += `</div>`;
+        }
+    } else {
+        html += '<div class="summary-card" style="text-align: center; color: #28a745;">';
+        html += '<h6>✅ All Good!</h6>';
+        html += '<p>No critical restock alerts at this time.</p>';
+        html += '</div>';
+    }
+    
+    return html;
+}
+
+function formatProductRestockResponse(data, productName, productId) {
+    // Calculate critical count if not provided
+    let criticalCount = data.critical_count || 0;
+    if (!criticalCount && data.restock_alerts) {
+        criticalCount = data.restock_alerts.filter(alert => alert.severity === 'CRITICAL').length;
+    }
+    
+    let html = '<div class="summary-card">';
+    html += `<h6>🚨 Product-Specific Restock Analysis</h6>`;
+    html += `<strong>Product:</strong> ${productName}<br>`;
+    html += `<strong>Product ID:</strong> ${productId}<br>`;
+    html += `<strong>Restock Alerts:</strong> ${data.total_alerts || 0}<br>`;
+    html += `<strong>Critical Items:</strong> <span class="badge badge-danger">${criticalCount}</span><br>`;
+    html += `<strong>Alert Date:</strong> ${new Date().toLocaleDateString()}<br>`;
+    html += '</div>';
+    
+    // Add email notification section
+    html += '<div class="summary-card" style="background-color: #f8f9fa; border-left: 4px solid #007bff;">';
+    html += '<h6>📧 Email Notification</h6>';
+    html += '<div style="margin-top: 1rem;">';
+    html += '<button onclick="sendRestockEmail()" class="btn btn-primary" style="padding: 0.5rem 1rem; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">';
+    html += '<i class="fas fa-envelope" style="margin-right: 0.5rem;"></i>Send Email</button>';
+    html += '</div>';
+    html += '<div id="emailStatus" style="margin-top: 0.5rem;"></div>';
+    html += '</div>';
+    
+    if (data.restock_alerts && data.restock_alerts.length > 0) {
+        html += '<div class="table-responsive">';
+        html += '<table class="allocation-table">';
+        html += '<thead><tr>';
+        html += '<th style="width: 120px;">City</th>';
+        html += '<th style="text-align: center; width: 100px;">Current<br>Stock</th>';
+        html += '<th style="text-align: center; width: 100px;">Daily<br>Demand</th>';
+        html += '<th style="text-align: center; width: 100px;">Days<br>Left</th>';
+        html += '<th style="text-align: center; width: 100px;">Severity</th>';
+        html += '<th style="text-align: center; width: 120px;">Recommended<br>Restock</th>';
+        html += '</tr></thead><tbody>';
+        
+        // Sort by severity (Critical first) and then by days remaining
+        const sortedAlerts = data.restock_alerts.sort((a, b) => {
+            const severityOrder = { 'CRITICAL': 0, 'HIGH': 1, 'MEDIUM': 2, 'LOW': 3 };
+            if (severityOrder[a.severity] !== severityOrder[b.severity]) {
+                return severityOrder[a.severity] - severityOrder[b.severity];
+            }
+            return a.days_remaining - b.days_remaining;
+        });
+        
+        sortedAlerts.forEach(alert => {
+            const severityClass = alert.severity === 'CRITICAL' ? 'badge-danger' : 
+                                 alert.severity === 'HIGH' ? 'badge-warning' : 'badge-info';
+            html += '<tr>';
+            html += `<td><strong>${alert.city_name}</strong></td>`;
+            html += `<td style="text-align: center;">${alert.current_stock}</td>`;
+            html += `<td style="text-align: center;">${alert.predicted_daily_demand}</td>`;
+            html += `<td style="text-align: center;">${alert.days_remaining.toFixed(1)}</td>`;
+            html += `<td style="text-align: center;"><span class="badge ${severityClass}">${alert.severity}</span></td>`;
+            html += `<td style="text-align: center;"><span class="badge badge-success">${alert.recommended_restock}</span></td>`;
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table>';
+        html += '</div>';
+        
+        // Add summary insights for the product
+        html += '<div class="summary-card" style="background-color: #fff3cd; border-left: 4px solid #ffc107;">';
+        html += '<h6>💡 Product Insights</h6>';
+        const totalCities = sortedAlerts.length;
+        const criticalCities = sortedAlerts.filter(alert => alert.severity === 'CRITICAL').length;
+        const totalRecommendedRestock = sortedAlerts.reduce((sum, alert) => sum + alert.recommended_restock, 0);
+        
+        html += `<strong>Cities Requiring Attention:</strong> ${totalCities}<br>`;
+        html += `<strong>Critical Locations:</strong> ${criticalCities}<br>`;
+        html += `<strong>Total Recommended Restock:</strong> <span class="badge badge-warning">${totalRecommendedRestock} units</span><br>`;
+        
+        if (criticalCities > 0) {
+            html += `<strong>Priority Action:</strong> Immediate restocking needed in ${criticalCities} location(s)<br>`;
+        }
+        html += '</div>';
+    } else {
+        html += '<div class="summary-card" style="text-align: center; color: #28a745;">';
+        html += '<h6>✅ All Good!</h6>';
+        html += `<p>No restock alerts for ${productName} at this time.</p>`;
+        html += '</div>';
+    }
+    
+    return html;
+}
+
+function showTypingIndicator() {
+    const messagesContainer = document.getElementById('chatMessages');
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'message bot';
+    typingDiv.id = 'typingIndicator';
+    
+    const avatar = document.createElement('div');
+    avatar.className = 'message-avatar bot-avatar';
+    avatar.textContent = 'AI';
+    
+    const typingBubble = document.createElement('div');
+    typingBubble.className = 'typing-indicator';
+    typingBubble.style.display = 'block';
+    typingBubble.innerHTML = '<span></span><span></span><span></span>';
+    
+    typingDiv.appendChild(avatar);
+    typingDiv.appendChild(typingBubble);
+    messagesContainer.appendChild(typingDiv);
+    
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function hideTypingIndicator() {
+    const typingIndicator = document.getElementById('typingIndicator');
+    if (typingIndicator) {
+        typingIndicator.remove();
+    }
+}
+
+function handleKeyPress(event) {
+    if (event.key === 'Enter') {
+        sendMessage();
+    }
+}
+
+function fillExample(example) {
+    document.getElementById('messageInput').value = example;
+    document.getElementById('messageInput').focus();
+}
+
+function sendRestockEmail() {
+    const emailStatus = document.getElementById('emailStatus');
+    
+    // Show loading state
+    emailStatus.innerHTML = '<div style="color: #6c757d; margin-top: 0.5rem;"><i class="fas fa-spinner fa-spin"></i> Sending email alerts...</div>';
+    
+    // Make API call to send actual emails
+    fetch('/api/send_email', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({})
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            emailStatus.innerHTML = `
+                <div style="color: #28a745; margin-top: 0.5rem;">
+                    <i class="fas fa-check-circle"></i> 
+                    ${data.message}<br>
+                    <small style="color: #6c757d;">
+                        Professional restocking alerts sent to procurement teams
+                    </small>
+                </div>`;
+            
+            // Show additional details
+            if (data.sent_emails && data.sent_emails.length > 0) {
+                setTimeout(() => {
+                    emailStatus.innerHTML += `
+                        <div style="margin-top: 0.5rem; padding: 0.5rem; background-color: #e8f5e8; border-radius: 4px; font-size: 0.85rem; color: #2d5a2d; border-left: 3px solid #28a745;">
+                            <strong>📧 Email Details:</strong><br>
+                            Recipients: ${data.sent_emails.join(', ')} procurement teams<br>
+                            Alert Type: Restocking Required (All Cities in Table)<br>
+                            Total Cities: ${data.total_cities || data.sent_emails.length}<br>
+                            <em>✅ Automated emails sent via Gmail SMTP to mohantwo3@gmail.com</em>
+                        </div>`;
+                }, 1000);
+            }
+        } else {
+            emailStatus.innerHTML = `
+                <div style="color: #dc3545; margin-top: 0.5rem;">
+                    <i class="fas fa-exclamation-circle"></i> 
+                    ${data.message}
+                </div>`;
+        }
+    })
+    .catch(error => {
+        console.error('Email sending failed:', error);
+        emailStatus.innerHTML = `
+            <div style="color: #dc3545; margin-top: 0.5rem;">
+                <i class="fas fa-exclamation-circle"></i> 
+                Failed to send email alerts. Please try again.
+            </div>`;
+    });
+}
+
+function formatCityPerformanceResponse(data) {
+    let html = '<div class="summary-card">';
+    html += `<h6>🏙️ All Cities Performance Analysis</h6>`;
+    html += `<strong>Total Cities:</strong> ${data.total_cities}<br>`;
+    html += `<strong>Analysis Period:</strong> Last ${data.days_analyzed || 30} days<br>`;
+    html += '</div>';
+    
+    // Create chart
+    const chartId = 'cityPerformanceChart_' + Date.now();
+    html += `<div class="summary-card">`;
+    html += `<h6>📊 City Performance Comparison</h6>`;
+    html += `<div id="${chartId}" style="height: 500px; width: 100%;"></div>`;
+    html += `</div>`;
+    
+    // Create detailed table
+    html += '<div class="table-responsive">';
+    html += '<table class="allocation-table">';
+    html += '<thead><tr>';
+    html += '<th style="text-align: center; width: 60px;">Rank</th>';
+    html += '<th style="width: 150px;">City</th>';
+    html += '<th style="text-align: center; width: 120px;">Total Units<br>Sold</th>';
+    html += '<th style="text-align: center; width: 120px;">Total GMV<br>(₹)</th>';
+    html += '<th style="text-align: center; width: 100px;">Avg Daily<br>Sales</th>';
+    html += '<th style="text-align: center; width: 100px;">Performance<br>Rating</th>';
+    html += '</tr></thead><tbody>';
+    
+    data.city_performance.forEach((city, index) => {
+        const avgDaily = (city.total_units / (data.days_analyzed || 30)).toFixed(1);
+        const performance = city.total_units > 1000 ? 'EXCELLENT' : 
+                           city.total_units > 500 ? 'GOOD' : 
+                           city.total_units > 200 ? 'AVERAGE' : 'NEEDS ATTENTION';
+        const performanceClass = performance === 'EXCELLENT' ? 'badge-success' : 
+                                performance === 'GOOD' ? 'badge-primary' : 
+                                performance === 'AVERAGE' ? 'badge-warning' : 'badge-danger';
+        
+        html += '<tr>';
+        html += `<td style="text-align: center; font-weight: bold; color: #666;">${index + 1}</td>`;
+        html += `<td><strong style="color: #2563eb;">${city.city_name.toUpperCase()}</strong></td>`;
+        html += `<td style="text-align: center;"><span class="badge badge-primary" style="font-size: 0.9rem; padding: 0.4rem 0.6rem;">${city.total_units}</span></td>`;
+        html += `<td style="text-align: center; color: #28a745; font-weight: bold;">₹${Number(city.total_gmv).toLocaleString()}</td>`;
+        html += `<td style="text-align: center;">${avgDaily}</td>`;
+        html += `<td style="text-align: center;"><span class="badge ${performanceClass}" style="font-size: 0.8rem;">${performance}</span></td>`;
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table>';
+    html += '</div>';
+    
+    // Render chart after DOM update
+    setTimeout(() => {
+        const cities = data.city_performance.map(city => city.city_name);
+        const units = data.city_performance.map(city => city.total_units);
+        const gmv = data.city_performance.map(city => city.total_gmv);
+        
+        const trace1 = {
+            x: cities,
+            y: units,
+            name: 'Units Sold',
+            type: 'bar',
+            marker: { color: '#3498db' }
+        };
+        
+        const trace2 = {
+            x: cities,
+            y: gmv,
+            name: 'GMV (₹)',
+            type: 'bar',
+            yaxis: 'y2',
+            marker: { color: '#e74c3c' }
+        };
+        
+        const layout = {
+            title: 'City Performance: Units vs GMV',
+            xaxis: { 
+                title: 'Cities', 
+                tickangle: -45,
+                automargin: true
+            },
+            yaxis: { 
+                title: 'Units Sold', 
+                side: 'left' 
+            },
+            yaxis2: {
+                title: 'GMV (₹)',
+                side: 'right',
+                overlaying: 'y'
+            },
+            margin: { 
+                l: 60, 
+                r: 60, 
+                t: 60, 
+                b: 120 
+            },
+            height: 500,
+            showlegend: true
+        };
+        
+        Plotly.newPlot(chartId, [trace1, trace2], layout, {responsive: true});
+    }, 100);
+    
+    return html;
+}
+
+function formatSingleCityPerformanceResponse(data) {
+    let html = '<div class="summary-card">';
+    html += `<h6>🏙️ ${data.city_name} Performance Analysis</h6>`;
+    html += `<strong>Analysis Period:</strong> Last ${data.days_analyzed || 30} days<br>`;
+    html += `<strong>Total Units Sold:</strong> <span class="badge badge-primary">${data.total_units}</span><br>`;
+    html += `<strong>Total GMV:</strong> ₹${Number(data.total_gmv).toLocaleString()}<br>`;
+    html += `<strong>Total GSV:</strong> ₹${Number(data.total_gsv).toLocaleString()}<br>`;
+    html += `<strong>Unique Products:</strong> ${data.unique_products}<br>`;
+    html += `<strong>Unique Orders:</strong> ${data.unique_orders}<br>`;
+    html += '</div>';
+    
+    // Daily performance chart
+    const chartId = 'singleCityChart_' + Date.now();
+    html += `<div class="summary-card">`;
+    html += `<h6>📈 Daily Performance Trend</h6>`;
+    html += `<div id="${chartId}" style="height: 500px; width: 100%; min-height: 500px;"></div>`;
+    html += `</div>`;
+    
+    // Top products table
+    html += '<div class="summary-card">';
+    html += '<h6>🏆 Top Performing Products</h6>';
+    html += '<div class="table-responsive">';
+    html += '<table class="allocation-table">';
+    html += '<thead><tr>';
+    html += '<th style="text-align: center; width: 60px;">Rank</th>';
+    html += '<th style="width: 200px;">Product</th>';
+    html += '<th style="text-align: center; width: 120px;">Units Sold</th>';
+    html += '<th style="text-align: center; width: 120px;">GMV (₹)</th>';
+    html += '</tr></thead><tbody>';
+    
+    data.top_products.forEach((product, index) => {
+        html += '<tr>';
+        html += `<td style="text-align: center; font-weight: bold; color: #666;">${index + 1}</td>`;
+        html += `<td><strong>${product.product_name}</strong><br><small style="color: #666;">ID: ${product.product_id}</small></td>`;
+        html += `<td style="text-align: center;"><span class="badge badge-primary">${product.units_sold}</span></td>`;
+        html += `<td style="text-align: center; color: #28a745; font-weight: bold;">₹${Number(product.gross_merchandise_value).toLocaleString()}</td>`;
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table>';
+    html += '</div>';
+    html += '</div>';
+    
+    // Render chart after DOM update
+    setTimeout(() => {
+        const dates = data.daily_performance.map(day => day.date);
+        const units = data.daily_performance.map(day => day.units_sold);
+        const gmv = data.daily_performance.map(day => day.gross_merchandise_value);
+        
+        const trace1 = {
+            x: dates,
+            y: units,
+            name: 'Units Sold',
+            type: 'scatter',
+            mode: 'lines+markers',
+            line: { color: '#3498db' }
+        };
+        
+        const trace2 = {
+            x: dates,
+            y: gmv,
+            name: 'GMV (₹)',
+            type: 'scatter',
+            mode: 'lines+markers',
+            yaxis: 'y2',
+            line: { color: '#e74c3c' }
+        };
+        
+        const layout = {
+            title: `${data.city_name} Daily Performance`,
+            xaxis: { 
+                title: 'Date',
+                tickangle: -45,
+                automargin: true
+            },
+            yaxis: { 
+                title: 'Units Sold', 
+                side: 'left' 
+            },
+            yaxis2: {
+                title: 'GMV (₹)',
+                side: 'right',
+                overlaying: 'y'
+            },
+            showlegend: true,
+            margin: { 
+                l: 60, 
+                r: 60, 
+                t: 60, 
+                b: 100 
+            },
+            height: 500
+        };
+        
+        Plotly.newPlot(chartId, [trace1, trace2], layout, {responsive: true});
+    }, 100);
+    
+    return html;
+}
+
+function formatTopProductsResponse(data) {
+    let html = '<div class="summary-card">';
+    html += `<h6>🏆 Top ${data.limit} Products Analysis</h6>`;
+    html += `<strong>Analysis Period:</strong> Last ${data.days_analyzed} days<br>`;
+    html += `<strong>Products Analyzed:</strong> ${data.total_products_analyzed}<br>`;
+    html += `<strong>Total Units Sold:</strong> <span class="badge badge-primary">${data.total_units_all_products.toLocaleString()}</span><br>`;
+    if (data.total_gmv_all_products > 0) {
+        html += `<strong>Total GMV:</strong> ₹${data.total_gmv_all_products.toLocaleString()}<br>`;
+    }
+    html += '</div>';
+    
+    // Create pie chart
+    const chartId = 'topProductsChart_' + Date.now();
+    html += `<div class="summary-card">`;
+    html += `<h6>📊 Market Share Distribution</h6>`;
+    html += `<div id="${chartId}" style="height: 500px; width: 100%;"></div>`;
+    html += `</div>`;
+    
+    // Create detailed table
+    html += '<div class="table-responsive">';
+    html += '<table class="allocation-table">';
+    html += '<thead><tr>';
+    html += '<th style="text-align: center; width: 60px;">Rank</th>';
+    html += '<th style="width: 250px;">Product</th>';
+    html += '<th style="text-align: center; width: 120px;">Units Sold</th>';
+    if (data.total_gmv_all_products > 0) {
+        html += '<th style="text-align: center; width: 120px;">GMV (₹)</th>';
+    }
+    html += '<th style="text-align: center; width: 100px;">Market<br>Share %</th>';
+    html += '<th style="text-align: center; width: 100px;">Cities<br>Count</th>';
+    html += '<th style="text-align: center; width: 120px;">Performance<br>Rating</th>';
+    html += '</tr></thead><tbody>';
+    
+    data.products.forEach((product, index) => {
+        const performance = product.total_units > 1000 ? 'EXCELLENT' : 
+                           product.total_units > 500 ? 'GOOD' : 
+                           product.total_units > 200 ? 'AVERAGE' : 'NEEDS ATTENTION';
+        const performanceClass = performance === 'EXCELLENT' ? 'badge-success' : 
+                                performance === 'GOOD' ? 'badge-primary' : 
+                                performance === 'AVERAGE' ? 'badge-warning' : 'badge-danger';
+        
+        html += '<tr>';
+        html += `<td style="text-align: center; font-weight: bold; color: #666;">${index + 1}</td>`;
+        html += `<td><strong style="color: #2563eb;">${product.product_name}</strong><br><small style="color: #666;">ID: ${product.product_id}</small></td>`;
+        html += `<td style="text-align: center;"><span class="badge badge-primary" style="font-size: 0.9rem; padding: 0.4rem 0.6rem;">${product.total_units.toLocaleString()}</span></td>`;
+        
+        if (data.total_gmv_all_products > 0) {
+            html += `<td style="text-align: center; color: #28a745; font-weight: bold;">₹${Number(product.total_gmv || 0).toLocaleString()}</td>`;
+        }
+        
+        html += `<td style="text-align: center; font-weight: 600; color: #e74c3c;">${product.market_share}%</td>`;
+        html += `<td style="text-align: center;">${product.cities_count || 'N/A'}</td>`;
+        html += `<td style="text-align: center;"><span class="badge ${performanceClass}" style="font-size: 0.8rem;">${performance}</span></td>`;
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table>';
+    html += '</div>';
+    
+    // Add insights
+    html += '<div class="summary-card">';
+    html += '<h6>💡 Key Insights</h6>';
+    html += '<ul style="margin-bottom: 0;">';
+    
+    const topProduct = data.products[0];
+    const excellentProducts = data.products.filter(p => p.total_units > 1000).length;
+    const avgMarketShare = (100 / data.products.length).toFixed(1);
+    const topMarketShare = Math.max(...data.products.map(p => p.market_share));
+    
+    html += `<li><strong>${topProduct.product_name}</strong> leads with <strong>${topProduct.total_units.toLocaleString()}</strong> units sold (${topProduct.market_share}% market share)</li>`;
+    html += `<li><strong>${excellentProducts}</strong> products have excellent performance (&gt;1000 units sold)</li>`;
+    html += `<li>Average market share per product: <strong>${avgMarketShare}%</strong>, highest: <strong>${topMarketShare}%</strong></li>`;
+    
+    if (data.total_gmv_all_products > 0) {
+        const avgGMV = (data.total_gmv_all_products / data.products.length).toFixed(0);
+        html += `<li>Average GMV per product: <strong>₹${Number(avgGMV).toLocaleString()}</strong></li>`;
+    }
+    
+    html += '</ul>';
+    html += '</div>';
+    
+    // Render pie chart after DOM update
+    setTimeout(() => {
+        const labels = data.products.map(product => 
+            product.product_name.length > 30 ? 
+            product.product_name.substring(0, 30) + '...' : 
+            product.product_name
+        );
+        const values = data.products.map(product => product.total_units);
+        const colors = [
+            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+            '#FF9F40', '#FF6384', '#C9CBCF', '#4BC0C0', '#FF6384',
+            '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'
+        ];
+        
+        const trace = {
+            values: values,
+            labels: labels,
+            type: 'pie',
+            textinfo: 'label+percent',
+            textposition: 'outside',
+            marker: {
+                colors: colors.slice(0, data.products.length)
+            },
+            hovertemplate: '<b>%{label}</b><br>Units: %{value}<br>Share: %{percent}<extra></extra>'
+        };
+        
+        const layout = {
+            title: {
+                text: `Top ${data.limit} Products Market Share`,
+                font: { size: 16, color: '#333' }
+            },
+            margin: { 
+                l: 50, 
+                r: 50, 
+                t: 80, 
+                b: 50 
+            },
+            height: 500,
+            showlegend: true,
+            legend: {
+                orientation: 'v',
+                x: 1.02,
+                y: 0.5
+            }
+        };
+        
+        Plotly.newPlot(chartId, [trace], layout, {responsive: true});
+    }, 100);
+    
+    return html;
+}
+
+function formatUnsoldProductsResponse(data) {
+    let html = '<div class="summary-card">';
+    html += `<h6>📦 Overstocked Products Analysis</h6>`;
+    html += `<strong>Analysis Period:</strong> Last ${data.analysis_period} days<br>`;
+    html += `<strong>Stock Threshold:</strong> ≥${data.stock_threshold} units<br>`;
+    html += `<strong>Sales Threshold:</strong> ≤${data.sales_threshold} units<br>`;
+    html += `<strong>Showing Top:</strong> ${data.limit || 50} items<br>`;
+    html += `<strong>Total Excess Stock:</strong> <span class="badge badge-warning">${data.total_excess_stock.toLocaleString()}</span> units<br>`;
+    html += `<strong>Affected Cities:</strong> ${data.total_affected_cities}<br>`;
+    html += `<strong>Affected Products:</strong> ${data.total_affected_products}<br>`;
+    html += '</div>';
+    
+    // Simple email button section
+    html += '<div class="summary-card" style="text-align: center; margin-top: 1rem;">';
+    html += '<button onclick="sendUnsoldProductsEmail()" class="btn btn-primary" style="padding: 0.75rem 2rem; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px;">';
+    html += '<i class="fas fa-envelope" style="margin-right: 0.5rem;"></i>Send Email Report</button>';
+    html += '<div id="emailStatus" style="margin-top: 0.5rem;"></div>';
+    html += '</div>';
+    
+    // City Summary Table
+    if (data.city_summary && data.city_summary.length > 0) {
+        html += '<div class="summary-card">';
+        html += '<h6>🏙️ City-wise Overstock Summary</h6>';
+        html += '<div class="table-responsive">';
+        html += '<table class="allocation-table">';
+        html += '<thead><tr>';
+        html += '<th>City</th>';
+        html += '<th style="text-align: center;">Total Excess<br>Stock</th>';
+        html += '<th style="text-align: center;">Current<br>Stock</th>';
+        html += '<th style="text-align: center;">Total<br>Sales</th>';
+        html += '<th style="text-align: center;">Affected<br>Products</th>';
+        html += '<th style="text-align: center;">Priority</th>';
+        html += '</tr></thead><tbody>';
+        
+        data.city_summary.slice(0, 15).forEach((city, index) => {
+            const priority = city.total_excess_stock > 1000 ? 'HIGH' : 
+                           city.total_excess_stock > 500 ? 'MEDIUM' : 'LOW';
+            const priorityClass = priority === 'HIGH' ? 'badge-danger' : 
+                                 priority === 'MEDIUM' ? 'badge-warning' : 'badge-info';
+            
+            html += '<tr>';
+            html += `<td><strong style="color: #2563eb;">${city.city_name.toUpperCase()}</strong></td>`;
+            html += `<td style="text-align: center;"><span class="badge badge-warning">${city.total_excess_stock.toLocaleString()}</span></td>`;
+            html += `<td style="text-align: center;">${city.total_current_stock.toLocaleString()}</td>`;
+            html += `<td style="text-align: center;">${city.total_sales.toLocaleString()}</td>`;
+            html += `<td style="text-align: center;">${city.affected_products}</td>`;
+            html += `<td style="text-align: center;"><span class="badge ${priorityClass}">${priority}</span></td>`;
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table>';
+        html += '</div>';
+        html += '</div>';
+    }
+    
+    // Detailed Product List
+    if (data.overstocked_items && data.overstocked_items.length > 0) {
+        html += '<div class="summary-card">';
+        html += '<h6>📋 Detailed Overstocked Items</h6>';
+        html += '<div class="table-responsive">';
+        html += '<table class="allocation-table">';
+        html += '<thead><tr>';
+        html += '<th style="width: 100px;">Product ID</th>';
+        html += '<th style="width: 200px;">Product Name</th>';
+        html += '<th style="width: 120px;">City</th>';
+        html += '<th style="text-align: center; width: 100px;">Current<br>Stock</th>';
+        html += '<th style="text-align: center; width: 100px;">Sales<br>(30 days)</th>';
+        html += '<th style="text-align: center; width: 100px;">Excess<br>Stock</th>';
+        html += '<th style="text-align: center; width: 100px;">Stock/Sales<br>Ratio</th>';
+        html += '<th style="text-align: center; width: 100px;">Action<br>Required</th>';
+        html += '</tr></thead><tbody>';
+        
+        data.overstocked_items.slice(0, 20).forEach(item => {
+            const actionRequired = item.excess_stock > 500 ? 'URGENT' : 
+                                 item.excess_stock > 200 ? 'HIGH' : 'MEDIUM';
+            const actionClass = actionRequired === 'URGENT' ? 'badge-danger' : 
+                               actionRequired === 'HIGH' ? 'badge-warning' : 'badge-info';
+            
+            html += '<tr>';
+            html += `<td><strong>${item.product_id}</strong></td>`;
+            html += `<td><strong style="color: #2563eb;">${item.product_name.length > 30 ? item.product_name.substring(0, 30) + '...' : item.product_name}</strong></td>`;
+            html += `<td>${item.city_name}</td>`;
+            html += `<td style="text-align: center;">${item.current_stock}</td>`;
+            html += `<td style="text-align: center;">${item.total_sales}</td>`;
+            html += `<td style="text-align: center;"><span class="badge badge-warning">${item.excess_stock}</span></td>`;
+            html += `<td style="text-align: center;">${item.stock_to_sales_ratio}</td>`;
+            html += `<td style="text-align: center;"><span class="badge ${actionClass}">${actionRequired}</span></td>`;
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table>';
+        html += '</div>';
+        
+        const displayedItems = data.overstocked_items.length;
+        const totalItems = data.total_affected_products;
+        
+        if (displayedItems < totalItems) {
+            html += `<div style="text-align: center; color: #6c757d; margin-top: 1rem;">`;
+            html += `<small>Showing top ${displayedItems} items. Total: ${totalItems} overstocked items found.</small>`;
+            html += `<br><small>Try: "Show top ${Math.min(totalItems, displayedItems + 50)} unsold products" to see more items.</small>`;
+            html += `</div>`;
+        } else if (displayedItems === totalItems && totalItems > 0) {
+            html += `<div style="text-align: center; color: #28a745; margin-top: 1rem;">`;
+            html += `<small>✅ Showing all ${totalItems} overstocked items found.</small>`;
+            html += `</div>`;
+        }
+        html += '</div>';
+    }
+    
+    // Add insights
+    html += '<div class="summary-card">';
+    html += '<h6>💡 Key Insights & Recommendations</h6>';
+    html += '<ul style="margin-bottom: 0;">';
+    
+    if (data.city_summary && data.city_summary.length > 0) {
+        const topCity = data.city_summary[0];
+        const urgentItems = data.overstocked_items.filter(item => item.excess_stock > 500).length;
+        const totalValue = data.overstocked_items.reduce((sum, item) => sum + item.excess_stock, 0);
+        
+        html += `<li><strong>${topCity.city_name}</strong> has the highest excess stock (${topCity.total_excess_stock.toLocaleString()} units)</li>`;
+        html += `<li><strong>${urgentItems}</strong> items require urgent discount action (&gt;500 excess units)</li>`;
+        html += `<li>Total excess inventory value: <strong>${totalValue.toLocaleString()}</strong> units across all cities</li>`;
+        html += `<li>Recommended actions: Implement 15-25% discounts, flash sales, bundle offers</li>`;
+        html += `<li>Monitor daily: Track sales velocity after discount implementation</li>`;
+    }
+    
+    html += '</ul>';
+    html += '</div>';
+    
+    return html;
+}
+
+function sendUnsoldProductsEmail() {
+    const emailStatus = document.getElementById('emailStatus');
+    
+    // Show loading state
+    emailStatus.innerHTML = '<div style="color: #6c757d; margin-top: 0.5rem;"><i class="fas fa-spinner fa-spin"></i> Sending unsold products report...</div>';
+    
+    // Make API call to send email
+    fetch('/api/send_unsold_products_email', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({})
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            emailStatus.innerHTML = `
+                <div style="color: #28a745; margin-top: 0.5rem; padding: 0.5rem; background-color: #d4edda; border: 1px solid #c3e6cb; border-radius: 4px;">
+                    <i class="fas fa-check-circle" style="margin-right: 0.5rem;"></i>
+                    <strong>Success!</strong> Email report sent successfully!
+                </div>`;
+        } else {
+            emailStatus.innerHTML = `
+                <div style="color: #dc3545; margin-top: 0.5rem; padding: 0.5rem; background-color: #f8d7da; border: 1px solid #f5c6cb; border-radius: 4px;">
+                    <i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i>
+                    <strong>Error:</strong> ${data.message || 'Failed to send email'}
+                </div>`;
+        }
+    })
+    .catch(error => {
+        emailStatus.innerHTML = `
+            <div style="color: #dc3545; margin-top: 0.5rem; padding: 0.5rem; background-color: #f8d7da; border: 1px solid #f5c6cb; border-radius: 4px;">
+                <i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i>
+                <strong>Error:</strong> Failed to send email. Please try again.
+            </div>`;
+        console.error('Error sending email:', error);
+    });
+}
+
+// Auto-focus input on page load
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('messageInput').focus();
+});
+</script>
+{% endblock %}
